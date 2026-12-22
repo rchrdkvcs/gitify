@@ -4,19 +4,18 @@ name: Trigger auto deployment for gitify
 on:
   # Automatically trigger it when detected changes in repo
   push:
-    branches: 
-      [ next ]
+    branches: [next]
     paths:
-    - '**'
-    - '.github/workflows/gitify-AutoDeployTrigger-e0df4765-be03-4396-abef-101a3ce8d9d0.yml'
+      - "**"
+      - ".github/workflows/gitify-AutoDeployTrigger-e0df4765-be03-4396-abef-101a3ce8d9d0.yml"
 
-  # Allow manual trigger 
-  workflow_dispatch:      
+  # Allow manual trigger
+  workflow_dispatch:
 
 jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
-    permissions: 
+    permissions:
       id-token: write #This is required for requesting the OIDC JWT Token
       contents: read #Required when GH token is used to authenticate with private repo
 
@@ -35,15 +34,10 @@ jobs:
         uses: azure/container-apps-deploy-action@v2
         with:
           appSourcePath: ${{ github.workspace }}
-          _dockerfilePathKey_: _dockerfilePath_
-          _targetLabelKey_: _targetLabel_
+          dockerfilePath: Dockerfile
           registryUrl: ghcr.io
           registryUsername: ${{ secrets.GITIFY_REGISTRY_USERNAME }}
           registryPassword: ${{ secrets.GITIFY_REGISTRY_PASSWORD }}
           containerAppName: gitify
           resourceGroup: rchrdkvcs
-          imageToBuild: ghcr.io/gitify:${{ github.sha }}
-          _buildArgumentsKey_: |
-            _buildArgumentsValues_
-
-
+          imageToBuild: ghcr.io/rchrdkvcs/gitify:${{ github.sha }}
