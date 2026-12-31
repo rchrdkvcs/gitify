@@ -1,6 +1,7 @@
 import testUtils from "@adonisjs/core/services/test_utils";
 import { test } from "@japa/runner";
 import { DateTime } from "luxon";
+import type { ShowcaseLanguageResult } from "#shared/types/index";
 import gitifyConfig from "#config/gitify";
 import GithubFetchCache from "#models/github_fetch_cache";
 import ProjectCatalogue from "#services/feeds/project_catalogue";
@@ -8,14 +9,22 @@ import ProjectShowcase from "#services/feeds/project_showcase";
 import { GitHubRateLimitError, GitHubUnavailableError } from "#services/github/github_errors";
 import GitHubSyncService from "#services/github/github_sync_service";
 import { backgroundRefreshes } from "#services/search_freshness/background_refreshes";
-import { FakeGitHubAdapter, githubRepository } from "#tests/helpers/fake_github_adapter";
+import {
+  FakeGitHubAdapter,
+  githubContributor,
+  githubRepository,
+  repositorySnapshot,
+} from "#tests/helpers/fake_github_adapter";
 import { feedFor } from "#tests/helpers/feed";
+import { restoreGitHub, swapGitHub } from "#tests/helpers/github_container";
+import { gate, within } from "#tests/helpers/search_freshness";
 
 const token = "test-token";
 const now = DateTime.fromISO("2026-10-12T12:00:00Z");
 
 test.group("Project search refresh", (group) => {
   group.each.setup(() => testUtils.db().withGlobalTransaction());
+  group.each.teardown(() => restoreGitHub());
 
   test("abundant expired stock and a missing language both refresh after normalizing legacy choices", async ({
     assert,
@@ -141,8 +150,10 @@ test.group("Project search refresh", (group) => {
     github.searchCalls = [];
     const showcase = new ProjectShowcase(sync);
     const first = await showcase.languages(token);
+    await backgroundRefreshes.settled();
     assert.lengthOf(github.snapshotCalls, 2);
     const second = await showcase.languages(token);
+    await backgroundRefreshes.settled();
     assert.lengthOf(github.searchCalls, 0);
     assert.lengthOf(first[0].projects, 3);
     assert.lengthOf(second[0].projects, 3);
@@ -165,6 +176,112 @@ test.group("Project search refresh", (group) => {
     assert.equal(
       showcase.find((entry) => entry.language === "typescript")?.projects[0].name,
       "cached-showcase",
+    );
+  });
+
+  test("a failed details refresh is not retried by the showcase before its cooldown", async ({
+    assert,
+  }) => {
+    const github = new FakeGitHubAdapter();
+    github.repos = [githubRepository({ id: 8350, name: "failing-details" })];
+    github.snapshotError = new GitHubUnavailableError(null, "GitHub request timed out");
+    let clock = now;
+    const sync = new GitHubSyncService(github, () => clock);
+    for (const language of gitifyConfig.showcase.languages) {
+      await sync.fetchAndStore(language, "expert", token);
+    }
+    const visit = async () => {
+      await new ProjectShowcase(sync).languages(token);
+      await backgroundRefreshes.settled();
+    };
+
+    await visit();
+    await visit();
+    assert.lengthOf(github.snapshotCalls, 1);
+
+    clock = clock.plus({ seconds: gitifyConfig.cache.detailsRetrySeconds });
+    await visit();
+    assert.lengthOf(github.snapshotCalls, 2);
+  });
+
+  test("the home page renders while GitHub never answers, then shows the refreshed details", async ({
+    client,
+    assert,
+  }) => {
+    const github = swapGitHub({ serverToken: token });
+    github.repos = [githubRepository({ id: 8400, name: "slow-details" })];
+    github.snapshot = repositorySnapshot({ contributors: [githubContributor(8401)] });
+    await new GitHubSyncService(github).fetchAndStore("typescript", "expert", token);
+    const answer = gate();
+    const search = github.searchRepositories.bind(github);
+    const snapshot = github.getRepositorySnapshot.bind(github);
+    github.searchRepositories = async (...args) => {
+      await answer.pass();
+      return search(...args);
+    };
+    github.getRepositorySnapshot = async (...args) => {
+      await answer.pass();
+      return snapshot(...args);
+    };
+    const visit = async () => {
+      const response = await client.get("/").withInertia();
+      response.assertStatus(200);
+      const { languages } = response.inertiaProps as { languages: ShowcaseLanguageResult[] };
+      return languages.find((entry) => entry.language === "typescript")!.projects[0];
+    };
+
+    try {
+      const cached = await within(visit(), "the home page waited for GitHub");
+      assert.equal(cached.name, "slow-details");
+      assert.isEmpty(cached.contributors);
+    } finally {
+      answer.open();
+    }
+    await backgroundRefreshes.settled();
+
+    const refreshed = await visit();
+    assert.equal(refreshed.contributors[0].login, "contributor-8401");
+  });
+
+  test("simultaneous visitors share one bounded set of details refreshes", async ({ assert }) => {
+    const github = new FakeGitHubAdapter();
+    github.repos = Array.from({ length: 5 }, (_, index) =>
+      githubRepository({ id: 8500 + index, name: `shared-${index}` }),
+    );
+    const sync = new GitHubSyncService(github, () => now);
+    for (const language of gitifyConfig.showcase.languages) {
+      await sync.fetchAndStore(language, "expert", token);
+    }
+    const answer = gate();
+    const snapshot = github.getRepositorySnapshot.bind(github);
+    let running = 0;
+    let peak = 0;
+    github.getRepositorySnapshot = async (...args) => {
+      peak = Math.max(peak, ++running);
+      await answer.opened;
+      return snapshot(...args).finally(() => running--);
+    };
+    const showcase = new ProjectShowcase(sync);
+
+    try {
+      await within(
+        Promise.all(Array.from({ length: 4 }, () => showcase.languages(token))),
+        "the showcase waited for GitHub",
+      );
+      assert.equal(running, gitifyConfig.showcase.detailsRefreshLimit);
+    } finally {
+      answer.open();
+    }
+    await backgroundRefreshes.settled();
+    for (let visit = 0; visit < 2; visit++) {
+      await showcase.languages(token);
+      await backgroundRefreshes.settled();
+    }
+
+    assert.equal(peak, gitifyConfig.showcase.detailsRefreshLimit);
+    assert.sameMembers(
+      github.snapshotCalls.map((call) => call.repoName),
+      github.repos.map((repo) => repo.name),
     );
   });
 });

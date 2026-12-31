@@ -25,6 +25,7 @@ export const projectCardColumns = [
   "newcomer_score_details",
   "total_contributors_count",
   "details_fetched_at",
+  "details_retry_after",
 ];
 
 function excludeArchived(query: ProjectQuery): ProjectQuery {
