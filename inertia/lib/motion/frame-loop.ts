@@ -1,4 +1,4 @@
-export function createHeroAnimation(
+export function createFrameLoop(
   drawFrame: (seconds: number) => void,
   frames: {
     requestAnimationFrame(callback: (now: number) => void): number;

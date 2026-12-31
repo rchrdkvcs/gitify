@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import type { UserPreferences } from "@shared/types/index";
 import { summarizePreferences } from "@shared/preference_summary";
-import { confettiBurst } from "~/lib/confetti";
+import { ARRIVAL_BURST_SECONDS, arrivalBurstScene } from "~/lib/motion/scenes/arrival-burst";
+import { mergeArchScene } from "~/lib/motion/scenes/merge-arch";
 
 const props = defineProps<{ preferences: UserPreferences }>();
 
 const heading = useTemplateRef<HTMLElement>("heading");
-const canvas = useTemplateRef<HTMLCanvasElement>("canvas");
-const showConfetti = ref(true);
+const readyScene = mergeArchScene("PR #1 · prête");
+const arriving = ref(false);
 
 const summary = computed(() => {
   const { level, contributionTypes, languages, topics } = summarizePreferences(props.preferences);
@@ -19,48 +20,28 @@ const summary = computed(() => {
   ];
 });
 
-let cancel: (() => void) | undefined;
-let hideTimer: ReturnType<typeof setTimeout> | undefined;
+let landed: ReturnType<typeof setTimeout> | undefined;
 
 onMounted(() => {
   heading.value?.focus();
-  if (!canvas.value || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    showConfetti.value = false;
-    return;
-  }
-  const styles = getComputedStyle(canvas.value);
-  const token = (name: string) => styles.getPropertyValue(name).trim();
-  cancel = confettiBurst(canvas.value, {
-    colors: [
-      token("--ui-color-primary-300"),
-      token("--ui-color-primary-400"),
-      token("--ui-color-primary-600"),
-      token("--ui-color-neutral-200"),
-      token("--ui-color-neutral-500"),
-    ].filter(Boolean),
-  });
-  hideTimer = setTimeout(() => (showConfetti.value = false), 4000);
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  arriving.value = true;
+  landed = setTimeout(() => (arriving.value = false), ARRIVAL_BURST_SECONDS * 1000);
 });
 
-onBeforeUnmount(() => {
-  cancel?.();
-  clearTimeout(hideTimer);
-});
+onBeforeUnmount(() => clearTimeout(landed));
 </script>
 
 <template>
   <div>
-    <canvas
-      v-if="showConfetti"
-      ref="canvas"
-      aria-hidden="true"
+    <MotionCanvas
+      v-if="arriving"
+      :scene="arrivalBurstScene"
       class="pointer-events-none fixed inset-0 z-50 size-full"
     />
 
     <div class="mx-auto flex max-w-xl flex-col items-center gap-8 text-center">
-      <div class="w-full max-w-sm">
-        <OnboardingArtDone />
-      </div>
+      <MotionCanvas :scene="readyScene" class="aspect-4/3 w-full max-w-sm mask-x-from-88%" />
 
       <div class="flex flex-col items-center gap-3">
         <span

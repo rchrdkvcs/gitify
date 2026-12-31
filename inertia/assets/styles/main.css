@@ -3,10 +3,5 @@
 @import "./tokens.css";
 @import "./base.css";
 @import "./components.css";
-@import "./illustration-palette.css";
-@import "./illustration-reveal.css";
-@import "./illustration-motion.css";
-@import "./grid-backdrop.css";
-@import "./illustration-keyframes.css";
 @import "./readme.css";
 @import "./scrollbar.css";

@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import IllustrationIssues from "./IllustrationIssues.vue";
-import IllustrationLanguages from "./IllustrationLanguages.vue";
-import IllustrationMerge from "./IllustrationMerge.vue";
+import { levelOrbitScene } from "~/lib/motion/scenes/level-orbit";
+import { mergeArchScene } from "~/lib/motion/scenes/merge-arch";
+import { projectFeedScene } from "~/lib/motion/scenes/project-feed";
 
 const steps = [
   {
@@ -9,21 +9,21 @@ const steps = [
     title: "Dis-nous où tu en es",
     description:
       "Ton niveau, ce que tu aimes faire et tes langages. Gitify devine tes langages depuis ton profil GitHub : tu n’as qu’à ajuster.",
-    illustration: IllustrationLanguages,
+    scene: levelOrbitScene,
   },
   {
     number: "02",
     title: "Trouve le bon projet",
     description:
       "Ton fil réunit jusqu’à 60 projets répartis entre tes langages. Filtre, cherche par nom, trie par popularité et garde les meilleurs en favoris.",
-    illustration: IllustrationIssues,
+    scene: projectFeedScene,
   },
   {
     number: "03",
     title: "Ouvre ta pull request",
     description:
       "Chaque fiche projet réunit le README, la commande de clonage et un lien direct vers les issues ouvertes. Il ne reste plus qu’à coder.",
-    illustration: IllustrationMerge,
+    scene: mergeArchScene("PR #42 merged"),
   },
 ];
 </script>
@@ -44,8 +44,8 @@ const steps = [
         class="flex flex-col border-default"
         :class="index > 0 ? 'border-t md:border-t-0 md:border-l' : ''"
       >
-        <div class="bg-grid border-b border-default bg-muted/40 px-6 py-8">
-          <component :is="step.illustration" />
+        <div class="border-b border-default bg-muted/40">
+          <MotionCanvas :scene="step.scene" class="aspect-4/3 w-full" />
         </div>
         <div class="flex flex-col gap-3 p-6 sm:p-8">
           <span class="font-mono text-xs text-primary">{{ step.number }}</span>

@@ -32,7 +32,7 @@ const stats = computed(() => [
   </Head>
 
   <FrameSection>
-    <HeroCommitGraph class="min-h-[min(46rem,calc(100dvh-var(--ui-header-height)))]">
+    <HeroTunnel class="min-h-[min(46rem,calc(100dvh-var(--ui-header-height)))]">
       <p
         class="mb-8 inline-flex items-center gap-2 border border-default bg-default px-3 py-1.5 font-mono text-xs text-muted"
       >
@@ -77,7 +77,7 @@ const stats = computed(() => [
       <p v-if="!authStore.isAuthenticated" class="mt-6 font-mono text-xs text-dimmed">
         Sans compte pour explorer · connexion GitHub pour garder tes favoris
       </p>
-    </HeroCommitGraph>
+    </HeroTunnel>
   </FrameSection>
 
   <FrameSection>
