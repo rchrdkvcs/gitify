@@ -4,6 +4,8 @@ import type GitHubSyncService from "#services/github/github_sync_service";
 import type { ShowcaseLanguageResult } from "#shared/types/index";
 import gitifyConfig from "#config/gitify";
 import { listedProjectCards } from "#services/feeds/visible_projects";
+import { backgroundRefreshes } from "#services/search_freshness/background_refreshes";
+import { SearchPermits } from "#services/search_freshness/search_permits";
 import ShowcaseProjectTransformer from "#transformers/showcase_project_transformer";
 
 type ShowcaseSync = Pick<
@@ -13,6 +15,8 @@ type ShowcaseSync = Pick<
 
 export type RandomSource = () => number;
 
+const detailsPermits = new SearchPermits(gitifyConfig.showcase.detailsRefreshLimit);
+
 export default class ProjectShowcase {
   constructor(
     private readonly sync: ShowcaseSync,
@@ -20,23 +24,26 @@ export default class ProjectShowcase {
   ) {}
 
   async languages(serverToken?: string | null): Promise<ShowcaseLanguageResult[]> {
-    const detailsReserved = new Set<string>();
-    const results = await Promise.all(
+    const selections = await Promise.all(
       gitifyConfig.showcase.languages.map(async (language) => {
         if (serverToken) {
           await this.refreshSearch(language, serverToken);
         }
-        const selected = this.pickRandom(await this.pool(language));
-        if (serverToken) {
-          await this.refreshDetails(selected, detailsReserved, serverToken);
-        }
-        return {
-          language,
-          projects: selected.map((project) => new ShowcaseProjectTransformer(project).toObject()),
-        };
+        return { language, projects: this.pickRandom(await this.pool(language)) };
       }),
     );
-    return results.filter((result) => result.projects.length > 0);
+    if (serverToken) {
+      this.refreshDetails(
+        selections.flatMap(({ projects }) => projects),
+        serverToken,
+      );
+    }
+    return selections
+      .filter(({ projects }) => projects.length > 0)
+      .map(({ language, projects }) => ({
+        language,
+        projects: projects.map((project) => new ShowcaseProjectTransformer(project).toObject()),
+      }));
   }
 
   private async refreshSearch(language: string, token: string): Promise<void> {
@@ -54,26 +61,22 @@ export default class ProjectShowcase {
       );
   }
 
-  private async refreshDetails(
-    projects: Project[],
-    reserved: Set<string>,
-    token: string,
-  ): Promise<void> {
+  private refreshDetails(projects: Project[], token: string): void {
     for (const project of projects) {
-      if (reserved.size >= gitifyConfig.showcase.detailsRefreshLimit) {
-        return;
-      }
-      if (reserved.has(project.id) || !this.sync.needsDetailsFetch(project)) {
+      const key = `project-details:${project.id}`;
+      if (backgroundRefreshes.isRunning(key) || !this.sync.needsDetailsFetch(project)) {
         continue;
       }
-      reserved.add(project.id);
-      await this.sync
-        .fetchProjectDetails(project, token)
-        .catch((error) =>
-          logger.error({ err: error, projectId: project.id }, "Showcase details refresh failed"),
-        );
-      await project.load("contributors", (query) =>
-        query.orderBy("contributions", "desc").orderBy("id", "asc"),
+      if (!detailsPermits.tryAcquire()) {
+        return;
+      }
+      backgroundRefreshes.run(key, () =>
+        this.sync
+          .fetchProjectDetails(project, token)
+          .catch((error) =>
+            logger.error({ err: error, projectId: project.id }, "Showcase details refresh failed"),
+          )
+          .finally(() => detailsPermits.release()),
       );
     }
   }
