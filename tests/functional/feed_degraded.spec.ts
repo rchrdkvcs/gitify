@@ -135,6 +135,7 @@ test("feed reports an ongoing refresh without calling GitHub again", async ({ as
     );
     assert.equal(result.refreshState, "refreshing");
     assert.isEmpty(github.searchCalls);
+    await backgroundRefreshes.settled();
   } finally {
     await lock.rollback();
   }

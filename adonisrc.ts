@@ -4,7 +4,8 @@ import { indexPages } from "@adonisjs/inertia";
 
 export default defineConfig({
   metaFiles: [
-    { pattern: "pnpm-workspace.yaml", reloadServer: false },
+    { pattern: "bunfig.toml", reloadServer: false },
+    { pattern: "patches/**", reloadServer: false },
     { pattern: "resources/views/**/*.edge", reloadServer: false },
     { pattern: "public/**", reloadServer: false },
   ],

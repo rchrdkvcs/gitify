@@ -1,0 +1,7 @@
+[install]
+# One day, as pnpm did by default.
+minimumReleaseAge = 86400
+
+[run]
+# Run package binaries (tsc, oxlint, vite) on Bun even when Node.js is installed.
+bun = true
