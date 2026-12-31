@@ -1,9 +1,10 @@
 import logger from "@adonisjs/core/services/logger";
-import type Project from "#models/project";
+import db from "@adonisjs/lucid/services/db";
 import type GitHubSyncService from "#services/github/github_sync_service";
 import type { ShowcaseLanguageResult } from "#shared/types/index";
 import gitifyConfig from "#config/gitify";
-import { listedProjectCards } from "#services/feeds/visible_projects";
+import Project from "#models/project";
+import { listedProjects, projectCardColumns } from "#services/feeds/visible_projects";
 import { backgroundRefreshes } from "#services/search_freshness/background_refreshes";
 import { SearchPermits } from "#services/search_freshness/search_permits";
 import ShowcaseProjectTransformer from "#transformers/showcase_project_transformer";
@@ -24,14 +25,19 @@ export default class ProjectShowcase {
   ) {}
 
   async languages(serverToken?: string | null): Promise<ShowcaseLanguageResult[]> {
-    const selections = await Promise.all(
+    const picks = await Promise.all(
       gitifyConfig.showcase.languages.map(async (language) => {
         if (serverToken) {
           await this.refreshSearch(language, serverToken);
         }
-        return { language, projects: this.pickRandom(await this.pool(language)) };
+        return { language, ids: this.pickRandom(await this.pool(language)) };
       }),
     );
+    const cards = await this.cards(picks.flatMap(({ ids }) => ids));
+    const selections = picks.map(({ language, ids }) => ({
+      language,
+      projects: ids.flatMap((id) => cards.get(id) ?? []),
+    }));
     if (serverToken) {
       this.refreshDetails(
         selections.flatMap(({ projects }) => projects),
@@ -52,13 +58,41 @@ export default class ProjectShowcase {
       .catch((error) => logger.error({ err: error, language }, "Showcase search refresh failed"));
   }
 
-  private pool(language: string): Promise<Project[]> {
-    return listedProjectCards({ languages: [language], level: "all" })
+  private async pool(language: string): Promise<Project["id"][]> {
+    const projects = await listedProjects({ languages: [language], level: "all" })
+      .select("id")
       .orderBy("stars", "desc")
-      .limit(gitifyConfig.showcase.pool)
+      .limit(gitifyConfig.showcase.pool);
+    return projects.map((project) => project.id);
+  }
+
+  private async cards(ids: Project["id"][]): Promise<Map<Project["id"], Project>> {
+    const ranked = db
+      .from("contributors")
+      .select("id")
+      .select(
+        db.raw(
+          "row_number() over (partition by project_id order by contributions desc, id) as rank",
+        ),
+      )
+      .whereIn("project_id", ids)
+      .as("ranked");
+    const projects = await Project.query()
+      .select(projectCardColumns)
+      .whereIn("id", ids)
       .preload("contributors", (query) =>
-        query.orderBy("contributions", "desc").orderBy("id", "asc"),
+        query
+          .whereIn(
+            "id",
+            db
+              .from(ranked)
+              .select("id")
+              .where("rank", "<=", gitifyConfig.showcase.topContributorsDisplay),
+          )
+          .orderBy("contributions", "desc")
+          .orderBy("id", "asc"),
       );
+    return new Map(projects.map((project) => [project.id, project]));
   }
 
   private refreshDetails(projects: Project[], token: string): void {
