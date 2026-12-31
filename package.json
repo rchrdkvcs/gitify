@@ -22,8 +22,9 @@
     "#providers/*": "./providers/*.js"
   },
   "scripts": {
-    "build": "node ace build",
-    "dev": "node ace serve --hmr",
+    "ace": "bun ace.js",
+    "build": "bun ace.js build",
+    "dev": "bun ace.js serve --watch",
     "docker:down": "docker compose -f compose.dev.yaml down",
     "docker:logs": "docker compose -f compose.dev.yaml logs -f",
     "docker:up": "docker compose -f compose.dev.yaml up --build -d",
@@ -31,8 +32,8 @@
     "fmt:check": "oxfmt --check",
     "lint": "oxlint",
     "lint:fix": "oxlint --fix",
-    "start": "node bin/server.js",
-    "test": "node ace test",
+    "start": "bun bin/server.js",
+    "test": "bun bin/test.ts",
     "typecheck": "tsc --noEmit && vue-tsc --noEmit -p inertia/tsconfig.json"
   },
   "dependencies": {
@@ -66,27 +67,22 @@
     "@japa/assert": "^4.2.0",
     "@japa/plugin-adonisjs": "^5.2.0",
     "@japa/runner": "^5.4.0",
-    "@poppinss/ts-exec": "^1.5.0",
     "@types/luxon": "^3.7.6",
     "@types/node": "^26.6.5",
     "@vitejs/plugin-vue": "^6.0.10",
-    "hot-hook": "^1.0.0",
     "oxfmt": "^0.72.0",
     "oxlint": "^1.87.0",
     "pino-pretty": "^13.2.0",
     "typescript": "~6.0.3",
     "vite": "^8.3.4",
-    "vue-tsc": "^3.3.13",
+    "vue-tsc": "^3.4.5",
     "youch": "^4.1.1"
   },
   "engines": {
-    "node": ">=24.0.0"
+    "bun": ">=1.5.0"
   },
-  "packageManager": "pnpm@12.11.2",
-  "hotHook": {
-    "boundaries": [
-      "./app/controllers/**/*.ts",
-      "./app/middleware/**/*.ts"
-    ]
+  "packageManager": "bun@1.5.0",
+  "patchedDependencies": {
+    "@adonisjs/assembler@8.5.2": "patches/@adonisjs%2Fassembler@8.5.2.patch"
   }
 }

@@ -1,33 +1,27 @@
 # syntax=docker/dockerfile:1
 
-FROM node:24-alpine AS base
-ENV PNPM_HOME=/pnpm \
-    COREPACK_ENABLE_DOWNLOAD_PROMPT=0
-ENV PATH=$PNPM_HOME:$PATH
-RUN npm install -g corepack@latest && corepack enable
+FROM oven/bun:1.5.0-alpine AS base
 WORKDIR /app
-COPY package.json ./
-RUN corepack install
+COPY package.json bun.lock bunfig.toml ./
+COPY patches ./patches
 
 FROM base AS builder
-COPY pnpm-lock.yaml pnpm-workspace.yaml ./
-RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
-    pnpm install --frozen-lockfile
+RUN --mount=type=cache,id=bun-cache,target=/root/.bun/install/cache \
+    bun install --frozen-lockfile
 COPY . .
-RUN pnpm build
+RUN bun run build
 
 FROM base AS prod-deps
-COPY --from=builder /app/build/package.json /app/build/pnpm-lock.yaml /app/build/pnpm-workspace.yaml ./
-RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
-    pnpm install --prod --frozen-lockfile
+RUN --mount=type=cache,id=bun-cache,target=/root/.bun/install/cache \
+    bun install --production --frozen-lockfile
 
-FROM node:24-alpine AS production
+FROM oven/bun:1.5.0-alpine AS production
 ENV NODE_ENV=production \
     HOST=0.0.0.0 \
     PORT=3333
 WORKDIR /app
-COPY --from=prod-deps --chown=node:node /app/node_modules ./node_modules
-COPY --from=builder --chown=node:node /app/build ./
-USER node
+COPY --from=builder --chown=bun:bun /app/build ./
+COPY --from=prod-deps --chown=bun:bun /app/node_modules ./node_modules
+USER bun
 EXPOSE 3333
-CMD ["node", "bin/server.js"]
+CMD ["bun", "bin/server.js"]

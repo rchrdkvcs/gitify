@@ -22,4 +22,4 @@ Les imports serveur utilisent les alias Node.js du `package.json` (`#models`, `#
 
 Les hooks `indexEntities` et `indexPages` génèrent les types dans `.adonisjs/`. Vite génère également les déclarations de composants et d'auto-imports dans `inertia/`. Ces fichiers sont ignorés par Git et régénérés pendant le développement et la compilation. La vérification des types couvre le serveur et les fichiers Vue.
 
-Oxlint et Oxfmt sont les outils de lint et de formatage. `pnpm-workspace.yaml` contient uniquement la politique de scripts d'installation des dépendances ; aucun workspace n'y est déclaré.
+Oxlint et Oxfmt sont les outils de lint et de formatage. `bunfig.toml` fixe l'âge minimal des versions installées et exécute les binaires des paquets avec Bun. `patches/` retire de l'assembleur AdonisJS le chargeur TypeScript de Node.js, inutile avec Bun qui lit TypeScript directement ; à régénérer avec `bun patch` à chaque mise à jour de l'assembleur.

@@ -2,7 +2,7 @@
 
 PostgreSQL (18 dans Docker Compose). Tous les modèles utilisent des **ULID** comme clé primaire (générés via le hook `@beforeCreate`).
 
-`database/schema.ts` est **auto-généré** par `node ace migration:run`. Il contient les classes de base que les modèles Lucid étendent. Ne jamais l'éditer manuellement.
+`database/schema.ts` est **auto-généré** par `bun ace migration:run`. Il contient les classes de base que les modèles Lucid étendent. Ne jamais l'éditer manuellement.
 
 ---
 
@@ -170,16 +170,16 @@ Les migrations sont dans `database/migrations/`, ordonnées par timestamp. Ne ja
 
 ```bash
 # Appliquer les migrations en attente
-node ace migration:run
+bun ace migration:run
 
 # Annuler la dernière batch de migrations
-node ace migration:rollback
+bun ace migration:rollback
 
 # État des migrations
-node ace migration:status
+bun ace migration:status
 
 # Créer une nouvelle migration
-node ace make:migration <nom>
+bun ace make:migration <nom>
 ```
 
 Après chaque `migration:run`, `database/schema.ts` est régénéré automatiquement.

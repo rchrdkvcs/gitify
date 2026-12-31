@@ -3,6 +3,7 @@
   "compilerOptions": {
     "rootDir": "./",
     "outDir": "./build",
+    "emitDecoratorMetadata": true,
     "paths": {
       "#build/ui": ["./node_modules/.nuxt-ui/ui"]
     }

@@ -4,25 +4,25 @@ Application AdonisJS 7 avec Inertia et Vue 3 pour découvrir des projets open so
 
 ## Démarrage
 
-Prérequis : Node.js 24+, pnpm 12.11.2 et PostgreSQL.
+Prérequis : Bun 1.5+ et PostgreSQL.
 
 ```bash
-pnpm install
+bun install
 cp .env.example .env
-node ace generate:key
+bun ace generate:key
 # Renseigner PostgreSQL et les identifiants OAuth GitHub dans .env.
-node ace migration:run
-pnpm dev
+bun ace migration:run
+bun dev
 ```
 
 Ouvrir http://localhost:3333. Vite sert les ressources de développement sur le port 5173.
 
 ```bash
-pnpm lint
-pnpm fmt:check
-pnpm build
-pnpm typecheck
-pnpm test
+bun lint
+bun fmt:check
+bun run build
+bun typecheck
+bun run test
 ```
 
 La compilation génère les déclarations utilisées pour vérifier les types Vue. Exécuter `build` avant `typecheck` sur une installation neuve. Les tests utilisent la base configurée : choisir une base dédiée avec `DB_DATABASE=gitify_test` et y exécuter les migrations.

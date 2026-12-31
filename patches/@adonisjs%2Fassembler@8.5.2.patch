@@ -1,0 +1,13 @@
+diff --git a/build/utils-C-m0g-4B.js b/build/utils-C-m0g-4B.js
+index b5a622fc1dac51f8f63011b5e89328f01f81adb7..d442d5925feb1e03de29ee48cdc3e6e7d4e5d380 100644
+--- a/build/utils-C-m0g-4B.js
++++ b/build/utils-C-m0g-4B.js
+@@ -806,7 +806,7 @@ var RoutesScanner = class {
+ * Default set of args to pass in order to run TypeScript
+ * source. Used by "run" and "runNode" scripts
+ */
+-const DEFAULT_NODE_ARGS = ["--import=@poppinss/ts-exec", "--enable-source-maps"];
++const DEFAULT_NODE_ARGS = [];
+ function readTsConfig(cwd, path = "tsconfig.json") {
+ 	const tsConfigPath = join$1(cwd, path);
+ 	debug_default("reading config file from location \"%s\"", tsConfigPath);
