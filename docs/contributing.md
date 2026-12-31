@@ -21,4 +21,4 @@ Créer une migration avec `bun ace make:migration`, puis l'exécuter avec `bun a
 
 Les releases et le déploiement sont gérés séparément ; aucun workflow de release automatique n'est configuré.
 
-TypeScript reste sur la dernière version 6 (`~6.0.3`) : `vue-tsc` 3.3.13 dépend encore de l’API JavaScript du compilateur, et l’assembleur AdonisJS 8.5.2 déclare uniquement TypeScript 5 et 6 compatibles. TypeScript 7.0.2 échoue avec `ERR_PACKAGE_PATH_NOT_EXPORTED` sur `typescript/lib/tsc`. Les autres dépendances directes et bun sont à leurs dernières versions stables au moment de la migration.
+TypeScript reste sur la dernière version 6 (`~6.0.3`) : l'assembleur AdonisJS 8.6.2 déclare uniquement TypeScript 5 et 6 compatibles. `bunfig.toml` n'installe que des versions publiées depuis au moins un jour ; les autres dépendances directes sont à leur dernière version respectant ce délai.

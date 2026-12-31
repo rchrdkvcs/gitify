@@ -47,8 +47,7 @@ const { isFavorite, pending, toggleFavorite } = useFavorite(() => props.project)
                 target="_blank"
                 rel="noopener noreferrer"
                 class="hover:text-highlighted"
-                >{{ project.ownerName }}</a
-              ><span class="text-dimmed">/{{ project.name }}</span>
+                >{{ project.ownerName }}</a><span class="text-dimmed">/{{ project.name }}</span>
             </p>
           </div>
 
