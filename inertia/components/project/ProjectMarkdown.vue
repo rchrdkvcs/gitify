@@ -35,7 +35,7 @@ const value = computed(() =>
       "
     >
       <Suspense>
-        <Markdown :value="value" class="readme-body" />
+        <Markdown :value="value" :plugins="readmePlugins" class="readme-body" />
         <template #fallback>
           <div class="flex flex-col gap-3" aria-hidden="true">
             <USkeleton class="h-6 w-1/3" />

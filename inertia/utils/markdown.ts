@@ -1,3 +1,5 @@
+import security from "@comark/vue/plugins/security";
+
 const isAbsolute = (url: string) => /^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(url);
 
 export function absolutizeMarkdown(
@@ -24,3 +26,22 @@ export function absolutizeMarkdown(
       isAbsolute(url) ? match : `${prefix}${quote}${blob(url)}${quote}`,
     );
 }
+
+// READMEs come from any GitHub repository: drop the tags that run code, load
+// documents, restyle the page or collect input.
+export const readmePlugins = [
+  security({
+    blockedTags: [
+      "script",
+      "iframe",
+      "frame",
+      "object",
+      "embed",
+      "style",
+      "link",
+      "meta",
+      "base",
+      "form",
+    ],
+  }),
+];

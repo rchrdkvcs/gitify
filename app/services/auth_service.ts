@@ -13,12 +13,10 @@ interface GitHubDriverUser {
 }
 
 function normalizeGitHubId(value: unknown): string {
-  if (
-    !(
-      (typeof value === "number" && Number.isSafeInteger(value) && value > 0) ||
-      (typeof value === "string" && /^\d{1,20}$/.test(value) && BigInt(value) > 0n)
-    )
-  ) {
+  if (!(
+    (typeof value === "number" && Number.isSafeInteger(value) && value > 0) ||
+    (typeof value === "string" && /^\d{1,20}$/.test(value) && BigInt(value) > 0n)
+  )) {
     throw new OAuthCallbackException("invalid_identity");
   }
   return BigInt(value as number | string).toString();
