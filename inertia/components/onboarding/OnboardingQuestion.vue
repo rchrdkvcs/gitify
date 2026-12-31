@@ -1,11 +1,19 @@
 <script setup lang="ts">
 import type { ExperienceLevel } from "@shared/types/index";
-import { lastOnboardingStep, onboardingFieldAt } from "@shared/onboarding";
+import { type OnboardingField, lastOnboardingStep, onboardingFieldAt } from "@shared/onboarding";
 import type { PreferenceDraft, PreferenceListField } from "~/composables/usePreferenceDraft";
-import OnboardingArtLanguages from "~/components/onboarding/OnboardingArtLanguages.vue";
-import OnboardingArtLevel from "~/components/onboarding/OnboardingArtLevel.vue";
-import OnboardingArtTopics from "~/components/onboarding/OnboardingArtTopics.vue";
-import OnboardingArtTypes from "~/components/onboarding/OnboardingArtTypes.vue";
+import type { SceneFactory } from "~/lib/motion/scene";
+import { contributionLanesScene } from "~/lib/motion/scenes/contribution-lanes";
+import { languageOrbitScene } from "~/lib/motion/scenes/language-orbit";
+import { levelClimbScene } from "~/lib/motion/scenes/level-climb";
+import { topicTunnelScene } from "~/lib/motion/scenes/topic-tunnel";
+
+const scenes: Record<OnboardingField, SceneFactory<PreferenceDraft>> = {
+  level: levelClimbScene,
+  contributionTypes: contributionLanesScene,
+  languages: languageOrbitScene,
+  topics: topicTunnelScene,
+};
 
 const props = defineProps<{
   step: number;
@@ -37,8 +45,6 @@ const content = computed(() => {
         title: "Où en es-tu dans l’open source ?",
         description:
           "On adapte les projets proposés à ton expérience. Tu pourras changer d’avis à tout moment.",
-        art: OnboardingArtLevel,
-        artProps: { level: props.draft.level },
       };
     case "contributionTypes":
       return {
@@ -46,8 +52,6 @@ const content = computed(() => {
         title: "Comment aimes-tu contribuer ?",
         description:
           "Plusieurs choix possibles. Pas besoin de coder : la documentation, les traductions ou le triage comptent autant.",
-        art: OnboardingArtTypes,
-        artProps: { selected: props.draft.contributionTypes },
       };
     case "languages":
       return {
@@ -56,8 +60,6 @@ const content = computed(() => {
         description: codes.value
           ? "Ton fil répartit les projets entre eux. Sans sélection, tous les langages sont proposés."
           : "Facultatif si tu ne codes pas : sans sélection, tous les projets te sont proposés.",
-        art: OnboardingArtLanguages,
-        artProps: { selected: props.draft.languages },
       };
     default:
       return {
@@ -65,8 +67,6 @@ const content = computed(() => {
         title: "Qu’est-ce qui t’attire ?",
         description:
           "Facultatif. Ces sujets GitHub apparaîtront en premier dans le catalogue pour filtrer en un clic.",
-        art: OnboardingArtTopics,
-        artProps: { selected: props.draft.topics },
       };
   }
 });
@@ -136,11 +136,13 @@ const content = computed(() => {
     </div>
 
     <div
-      class="bg-grid order-first flex items-center justify-center border-b border-default bg-muted/40 px-8 py-6 lg:order-none lg:border-s lg:border-b-0 lg:py-10"
+      class="order-first flex items-center justify-center border-b border-default bg-muted/40 py-4 lg:order-none lg:border-s lg:border-b-0"
     >
-      <div class="w-full max-w-60 lg:max-w-none">
-        <component :is="content.art" v-bind="content.artProps" />
-      </div>
+      <MotionCanvas
+        :scene="scenes[field]"
+        :input="draft"
+        class="aspect-4/3 w-full max-w-60 lg:max-w-none"
+      />
     </div>
   </div>
 </template>

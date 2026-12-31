@@ -1,5 +1,5 @@
 import { test } from "@japa/runner";
-import { createHeroAnimation } from "../../inertia/lib/hero-animation.js";
+import { createFrameLoop } from "../../inertia/lib/motion/frame-loop.js";
 
 function frameClock() {
   let nextId = 0;
@@ -23,46 +23,46 @@ function frameClock() {
   };
 }
 
-test("returning to a tab keeps an offscreen hero paused", ({ assert }) => {
+test("returning to a tab keeps an offscreen scene paused", ({ assert }) => {
   const clock = frameClock();
   const drawn: number[] = [];
-  const hero = createHeroAnimation((dt) => drawn.push(dt), clock, false);
-  hero.setVisible(true);
+  const loop = createFrameLoop((dt) => drawn.push(dt), clock, false);
+  loop.setVisible(true);
   clock.tick(1000);
-  hero.setDocumentHidden(true);
-  hero.setVisible(false);
-  hero.setDocumentHidden(false);
+  loop.setDocumentHidden(true);
+  loop.setVisible(false);
+  loop.setDocumentHidden(false);
   assert.equal(clock.pending.size, 0);
   clock.tick(2000);
   assert.deepEqual(drawn, [0]);
-  hero.dispose();
+  loop.dispose();
 });
 
-test("visible hero resumes with one loop and no time jump, then disposes", ({ assert }) => {
+test("visible scene resumes with one loop and no time jump, then disposes", ({ assert }) => {
   const clock = frameClock();
   const drawn: number[] = [];
-  const hero = createHeroAnimation((dt) => drawn.push(dt), clock, false);
-  hero.setVisible(true);
-  hero.setVisible(true);
+  const loop = createFrameLoop((dt) => drawn.push(dt), clock, false);
+  loop.setVisible(true);
+  loop.setVisible(true);
   assert.equal(clock.pending.size, 1);
   clock.tick(1000);
   clock.tick(1020);
-  hero.setDocumentHidden(true);
+  loop.setDocumentHidden(true);
   assert.equal(clock.pending.size, 0);
-  hero.setDocumentHidden(false);
+  loop.setDocumentHidden(false);
   clock.tick(5000);
   assert.deepEqual(drawn, [0, 0.02, 0]);
-  hero.dispose();
-  hero.setVisible(true);
-  hero.setDocumentHidden(false);
+  loop.dispose();
+  loop.setVisible(true);
+  loop.setDocumentHidden(false);
   assert.equal(clock.pending.size, 0);
 });
 
-test("reduced motion never schedules hero frames", ({ assert }) => {
+test("reduced motion never schedules frames", ({ assert }) => {
   const clock = frameClock();
-  const hero = createHeroAnimation(() => assert.fail("unexpected animation"), clock, true);
-  hero.setVisible(true);
-  hero.setDocumentHidden(false);
+  const loop = createFrameLoop(() => assert.fail("unexpected animation"), clock, true);
+  loop.setVisible(true);
+  loop.setDocumentHidden(false);
   assert.equal(clock.pending.size, 0);
-  hero.dispose();
+  loop.dispose();
 });
